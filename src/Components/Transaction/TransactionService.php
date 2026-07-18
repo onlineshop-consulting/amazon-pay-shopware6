@@ -32,14 +32,6 @@ class TransactionService
 
     private ?ClientProviderInterface $clientProvider;
 
-    /**
-     * @param EntityRepository $amazonPayTransactionRepository
-     * @param EntityRepository $orderTransactionRepository
-     * @param EntityRepository $orderRepository
-     * @param OrderTransactionStateHandlerInterface $orderTransactionStateHandler
-     * @param ConfigService $configService
-     * @param LoggerInterface $logger
-     */
     public function __construct(
         private readonly EntityRepository $amazonPayTransactionRepository,
         private readonly EntityRepository $orderTransactionRepository,
@@ -452,8 +444,8 @@ class TransactionService
             $salesChannelId
         )
             ->setCurrency($chargePermission->getLimits()->getAmountLimit()->getCurrencyCode())
-            ->setAmount((float)$chargePermission->getLimits()->getAmountLimit()->getAmount())
-            ->setCapturedAmount((float)$chargePermission->getLimits()->getAmountLimit()->getAmount() - (float)$chargePermission->getLimits()->getAmountBalance()->getAmount())
+            ->setAmount((float) $chargePermission->getLimits()->getAmountLimit()->getAmount())
+            ->setCapturedAmount((float) $chargePermission->getLimits()->getAmountLimit()->getAmount() - (float) $chargePermission->getLimits()->getAmountBalance()->getAmount())
             ->setStatus($chargePermission->getStatusDetails()->getState())
             ->setTime(new \DateTime($chargePermission->getCreationTimestamp()))
             ->setExpiration(new \DateTime($chargePermission->getExpirationTimestamp()));

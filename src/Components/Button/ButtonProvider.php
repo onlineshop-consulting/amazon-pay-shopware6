@@ -7,8 +7,6 @@ namespace Swag\AmazonPay\Components\Button;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Content\Product\State;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
-use Shopware\Storefront\Page\Account\Login\AccountLoginPageLoadedEvent;
-use Shopware\Storefront\Page\Account\Profile\AccountProfilePageLoadedEvent;
 use Shopware\Storefront\Page\Checkout\Cart\CheckoutCartPageLoadedEvent;
 use Shopware\Storefront\Page\Checkout\Offcanvas\OffcanvasCartPageLoadedEvent;
 use Shopware\Storefront\Page\Checkout\Register\CheckoutRegisterPageLoadedEvent;

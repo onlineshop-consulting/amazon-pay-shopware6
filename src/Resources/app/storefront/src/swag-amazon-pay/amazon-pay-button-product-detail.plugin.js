@@ -63,21 +63,26 @@ export default class AmazonPayButtonProductDetailPlugin extends Plugin {
 
         const formattedLineItems = {};
         Object.keys(formData).forEach((key) => {
-            const matches = key.match(/lineItems\[(.+)]\[(.+)]/);
-
-            if (key !== 'redirectTo' && matches && matches.length === 3) {
-                if (!formattedLineItems[matches[1]]) {
-                    formattedLineItems[matches[1]] = {
-                        [matches[2]]: formData[matches[0]],
-                    };
-                } else {
-                    const lineItem = formattedLineItems[matches[1]];
-
-                    lineItem[matches[2]] = formData[matches[0]];
-                }
+            if (!key.startsWith('lineItems[')) {
+                return;
             }
+            const path = key.match(/[^[\]]+/g);
+            if (!path) {
+                return;
+            }
+            let target = formattedLineItems;
+            for (let i = 1; i < path.length - 1; i++) {
+                const segment = path[i];
+                if (
+                    typeof target[segment] !== 'object' ||
+                    target[segment] === null
+                ) {
+                    target[segment] = {};
+                }
+                target = target[segment];
+            }
+            target[path[path.length - 1]] = formData[key];
         });
-
         return {
             lineItems: formattedLineItems,
         };

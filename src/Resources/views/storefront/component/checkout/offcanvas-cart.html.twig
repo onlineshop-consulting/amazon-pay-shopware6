@@ -6,7 +6,7 @@
 
     {% if isCartNotEmpty %}
         {% block component_offcanvas_cart_actions_cart_amazon_pay_button %}
-            {% sw_include '@Storefront/storefront/component/swag-amazon-pay/amazon-pay-button.html.twig' with {
+            {% sw_include '@Storefront/storefront/component/swag-amazon-pay/amazon-pay-button.html.twig' ignore missing with {
                 'identifier': 'offcanvas-cart'
             } %}
         {% endblock %}

@@ -58,6 +58,7 @@
             <argument type="service" id="Swag\AmazonPay\Components\PaymentHandler\AmazonPaymentHandler"/>
             <argument type="service" id="router"/>
             <argument type="service" id="Shopware\Core\Checkout\Order\Aggregate\OrderTransaction\OrderTransactionStateHandler"/>
+            <argument type="service" id="Swag\AmazonPay\Components\Transaction\TransactionService"/>
             <argument type="service" id="Swag\AmazonPay\Components\Logger"/>
 
             <call method="setContainer">

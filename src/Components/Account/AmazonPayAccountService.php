@@ -239,7 +239,8 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
             new EqualsFilter('city', $amazonAddress['city']),
             new EqualsFilter('zipcode', $amazonAddress['zipcode']),
             new EqualsFilter('phoneNumber', $amazonAddress['phoneNumber']),
-            new EqualsFilter('company', $amazonAddress['company'])
+            new EqualsFilter('company', $amazonAddress['company']),
+            new EqualsFilter('countryId', $amazonAddress['countryId'])
         );
 
         return $this->customerAddressRepository->searchIds($criteria, $context)->firstId();

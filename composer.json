@@ -1,7 +1,7 @@
 {
     "name": "swag/amazon-pay",
     "description": "Amazon Pay payment plugin for Shopware 6",
-    "version": "11.0.1",
+    "version": "11.0.2",
     "type": "shopware-platform-plugin",
     "license": "MIT",
     "minimum-stability": "dev",

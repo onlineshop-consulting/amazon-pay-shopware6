@@ -29,9 +29,8 @@ readonly class LanguageProvider implements LanguageProviderInterface
 
     public function __construct(
         private EntityRepository $languageRepository,
-        private ConfigService    $configService
-    )
-    {
+        private ConfigService $configService
+    ) {
     }
 
     /**

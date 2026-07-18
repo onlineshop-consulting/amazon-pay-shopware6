@@ -76,8 +76,12 @@ class Migration1619069101PaymentNotificationOrderTransactionVersion extends Amaz
 
     private function cleanUpTable(Connection $connection): void
     {
-        $connection->executeStatement(
-            'DELETE FROM `swag_amazon_pay_payment_notification` WHERE `transaction_id` IS NULL;'
-        );
+        try {
+            $connection->executeStatement(
+                'DELETE FROM `swag_amazon_pay_payment_notification` WHERE `transaction_id` IS NULL;'
+            );
+        } catch (\Exception $e) {
+            // do nothing
+        }
     }
 }

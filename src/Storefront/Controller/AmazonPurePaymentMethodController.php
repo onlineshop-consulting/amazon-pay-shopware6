@@ -16,6 +16,7 @@ use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Shopware\Storefront\Controller\StorefrontController;
 use Swag\AmazonPay\Components\Config\Validation\Exception\ConfigValidationException;
+use Swag\AmazonPay\Components\Transaction\TransactionService;
 use Swag\AmazonPay\Installer\PaymentMethodInstaller;
 use Swag\AmazonPay\Storefront\Page\Extension\AmazonPurePaymentExtension;
 use Swag\AmazonPay\Storefront\Page\Extension\ExtensionService;
@@ -36,6 +37,7 @@ class AmazonPurePaymentMethodController extends StorefrontController
         private readonly AbstractPaymentHandler $amazonPaymentHandler,
         private readonly RouterInterface $router,
         private readonly OrderTransactionStateHandler $transactionStateHandler,
+        private readonly TransactionService $transactionService,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -74,6 +76,13 @@ class AmazonPurePaymentMethodController extends StorefrontController
         }
 
         if ($amazonPurePaymentExtension === null) {
+            // this happens when there is no active customer session
+            // we do not want to fail the payment, if there already is a transaction (might come from bot)
+            $existingChargePermission = $this->transactionService->getChargePermissionEntityOfOrder($orderTransaction->getOrder(), $salesChannelContext->getContext());
+            if ($existingChargePermission) {
+                return $this->json(['error' => 'no customer session'], Response::HTTP_BAD_REQUEST);
+            }
+
             return $this->failPayment($orderTransaction, $salesChannelContext->getContext());
         }
 

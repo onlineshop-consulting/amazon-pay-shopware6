@@ -99,7 +99,7 @@ class RegistrationDataHydrator implements RegistrationDataHydratorInterface
             'firstName' => $addressName['firstName'],
             'lastName' => $addressName['lastName'],
             'city' => $amazonPayAddress['city'],
-            'countryId' => $this->getCountryId($amazonPayAddress['countryCode'], $context),
+            'countryId' => $this->getCountryId($amazonPayAddress['countryCode'], $salesChannelContext),
             'street' => $streetAndCompanyInfo['street'],
             'additionalAddressLine1' => $amazonPayAddress['addressLine3'] ?? '',
             'zipcode' => $amazonPayAddress['postalCode'],
@@ -144,7 +144,7 @@ class RegistrationDataHydrator implements RegistrationDataHydratorInterface
                     'street' => $streetAndCompanyInfo['street'],
                     'zipcode' => $buyerInformation['shippingAddress']['postalCode'],
                     'city' => $buyerInformation['shippingAddress']['city'],
-                    'countryId' => $this->getCountryId($buyerInformation['shippingAddress']['countryCode'], $context),
+                    'countryId' => $this->getCountryId($buyerInformation['shippingAddress']['countryCode'], $salesChannelContext),
                     'phoneNumber' => ($phoneNumberFieldRequired === true) ? $buyerInformation['shippingAddress']['phoneNumber'] : null,
                     'additionalAddressLine1' => $buyerInformation['shippingAddress']['addressLine3'] ?? '',
                 ]),
@@ -252,15 +252,18 @@ class RegistrationDataHydrator implements RegistrationDataHydratorInterface
         ];
     }
 
-    private function getCountryId(string $countryCode, Context $context): ?string
+    private function getCountryId(string $countryCode, SalesChannelContext $salesChannelContext): ?string
     {
         $criteria = new Criteria();
         $criteria->setLimit(1);
         $criteria->addFilter(
             new EqualsFilter('iso', $countryCode)
         );
+        $criteria->addFilter(
+            new EqualsFilter('salesChannels.id', $salesChannelContext->getSalesChannelId())
+        );
 
-        return $this->countryRepository->searchIds($criteria, $context)->firstId();
+        return $this->countryRepository->searchIds($criteria, $salesChannelContext->getContext())->firstId();
     }
 
     /**
