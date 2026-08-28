@@ -14,7 +14,6 @@
             "title": "Amazon Pay",
             "description": "Amazon Pay payment plugin for Shopware 6"
         },
-
         "actions": {
             "insertPrivateKey": "Insert private key",
             "testConnection": "Test API credentials",
@@ -22,16 +21,13 @@
             "importConfig": "Import settings",
             "setAsDefaultPaymentMethod": "Set as default payment method for the selected Sales Channel"
         },
-
         "notification": {
             "inspectConnectionTitle": "Validate API credentials",
             "inspectConnectionSuccess": "The API credentials were successfully validated.",
             "configSaveSuccessMessage": "Configuration has been saved."
         },
-
         "exception": {
             "genericError": "An unknown error occurred. Please check the log files to get more information.",
-
             "inspectConnection": {
                 "credentialsNotFound": "Please check your plugin configuration",
                 "privateKeyInvalid": "The private key is invalid",
@@ -40,26 +36,22 @@
                 "createSessionError": "Error while creating a checkout session: ",
                 "obtainSessionError": "Error while obtaining the Checkout-Session"
             },
-
             "exportConfig": {
                 "title": "Export failure",
                 "message": "Could not export settings due to an unknown error"
             }
         },
-
         "inputKeyModal": {
             "title": "Enter private key",
             "infoText": "Amazon Pay uses asymmetric encryption to secure communication. You will need a public/private key pair and a corresponding Public Key ID (a unique Amazon Pay identifier for the key pair) to access Amazon Pay APIs. You can generate a public/private key pair and access the Public Key ID using Amazon Pay Integration Central. <a href=\"https://amazon-pay-shopware6.onlineshop.consulting/en/#adopt-seller-central-credentials\" target=\"_blank\" rel=\"noopener\">Further information</a>",
             "labelContent": "Private key",
             "buttonSend": "Send",
             "buttonCancel": "Cancel",
-
             "notification": {
                 "warning": "Warning!",
                 "invalidKeyFormat": "The entered private key does not match the format"
             }
         },
-
         "configForm": {
             "hasSalesChannelSelectLabel": "Separate configuration for sales channels",
             "registerHeadline": "New at Amazon Pay?",
@@ -236,12 +228,10 @@
                 }
             }
         },
-
         "insecureDomainNotification": {
             "general": "Please note that only HTTPS domains are supported by Amazon Pay.",
             "salesChannel": "Attention! You have configured at least one HTTP domain for the selected Sales Channel. Amazon Pay will not fully work for this domain. Please use only secure communication to guarantee the payment function. The following domains are affected:"
         },
-
         "importModal": {
             "title": "Upload settings",
             "infoText": "Choose your settings file below",
@@ -261,7 +251,6 @@
                 "proceed": "Proceed"
             }
         },
-
         "logDownload": {
             "selectLabel": "Select logfiles to download:",
             "buttonDownload": "Download"

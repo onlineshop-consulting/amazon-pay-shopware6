@@ -130,15 +130,16 @@ export default class AmazonPayButtonPlugin extends Plugin {
             setTimeout(this.executeAmazonPayOnLoadCallbacks, 500);
         }
         window.amazonPayOnLoadCallbacksExecuting = true;
-        try {
-            if (window.amazonPayOnLoadCallbacks) {
-                window.amazonPayOnLoadCallbacks.forEach((callback, index) => {
+
+        if (window.amazonPayOnLoadCallbacks) {
+            window.amazonPayOnLoadCallbacks.forEach((callback, index) => {
+                try {
                     callback();
                     delete window.amazonPayOnLoadCallbacks[index];
-                });
-            }
-        } catch (e) {
-            console.error(e);
+                } catch (e) {
+                    console.warn(e);
+                }
+            });
         }
         window.amazonPayOnLoadCallbacksExecuting = false;
         const scriptElementId =
@@ -174,6 +175,8 @@ export default class AmazonPayButtonPlugin extends Plugin {
     }
 
     renderButton() {
+        this.el.id += '-' + Math.random().toString(36).substring(2);
+
         const amazonPayButton = this.getAmazonPayObject().renderButton(
             `#${this.el.id}`,
             this.options.buttonConfig

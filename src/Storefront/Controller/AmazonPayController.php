@@ -66,9 +66,10 @@ class AmazonPayController extends StorefrontController
             $this->startCustomerOrGuestSession($checkoutSession, $salesChannelContext);
         }
 
-        if ($this->cartService->isCartIsEmpty($salesChannelContext) === true) {
-            return $this->redirectToRoute('frontend.home.page');
-        }
+        // there is no real value in this + it failed to detect an actually filled cart several times
+        //        if ($this->cartService->isCartIsEmpty($salesChannelContext) === true) {
+        //            return $this->redirectToRoute('frontend.home.page');
+        //        }
 
         return $this->redirectToRoute('frontend.checkout.confirm.page', [
             'amazonPayCheckoutId' => $checkoutSessionId,

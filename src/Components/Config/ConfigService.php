@@ -50,7 +50,7 @@ readonly class ConfigService implements ConfigServiceInterface
             $config = \array_merge(self::DEFAULT_CONFIG, $config);
         }
 
-        if ($skipValidation) {
+        if (!$skipValidation) {
             $this->configValidator->validate($config);
         }
 

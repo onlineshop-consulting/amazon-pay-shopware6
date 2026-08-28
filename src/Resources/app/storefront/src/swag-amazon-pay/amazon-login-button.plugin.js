@@ -138,15 +138,19 @@ export default class AmazonLoginButtonPlugin extends Plugin {
      * @private
      */
     _onLoadAmazonPayScript() {
-        this.getAmazonPayObject().renderButton(
-            `#${this.el.id}`,
-            this.options.buttonConfig
-        );
-        this.scriptElement.removeEventListener(
-            'load',
-            this._onLoadAmazonPayScript
-        );
-
+        this.el.id += '-' + Math.random().toString(36).substring(2);
+        try {
+            this.getAmazonPayObject().renderButton(
+                `#${this.el.id}`,
+                this.options.buttonConfig
+            );
+            this.scriptElement.removeEventListener(
+                'load',
+                this._onLoadAmazonPayScript
+            );
+        } catch (e) {
+            console.error(e);
+        }
         this.$emitter.publish('swagAmazonPay_amazonPayScriptLoaded');
     }
 }
