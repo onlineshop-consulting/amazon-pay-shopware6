@@ -142,7 +142,8 @@ class TransactionService
     {
         return $this->orderTransactionRepository->search(
             (new Criteria([$orderTransactionId]))
-                ->addAssociation('order'),
+                ->addAssociation('order')
+                ->addAssociation('stateMachineState'),
             $context
         )->first();
     }

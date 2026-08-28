@@ -29,16 +29,22 @@ export default class AmazonPayButtonProductDetailPlugin extends Plugin {
             'swagAmazonPayProductDetail_beforeAddProductToCart'
         );
 
-        const formattedLineItems = this._formatLineItems();
-        formattedLineItems._csrf_token = this.options.addLineItemToken;
+        const form = this.el.closest('form');
+
+        const requestPayload = this._formatFormData(form);
+        requestPayload._csrf_token = this.options.addLineItemToken;
+
+        const requestUrl =
+            (form ? form.getAttribute('action') : null) ||
+            this.options.addLineItemUrl;
 
         return new Promise((resolve) => {
-            fetch(this.options.addLineItemUrl, {
+            fetch(requestUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(formattedLineItems),
+                body: JSON.stringify(requestPayload),
             })
                 .then((response) => response.text())
                 .then((_response) => {
@@ -53,25 +59,25 @@ export default class AmazonPayButtonProductDetailPlugin extends Plugin {
     }
 
     /**
-     * Takes the current product detail form and prepares the payload for an "add-line-item"-request.
+     * Takes the current product detail form and prepares the payload for an "add-line-item"-request,
+     * containing the complete form data. Bracketed keys (e.g. "lineItems[<id>][quantity]") are
+     * expanded into nested objects, all other fields are kept as-is.
      *
+     * @param {HTMLFormElement} form
      * @return {Object}
      * @private
      */
-    _formatLineItems() {
-        const formData = AmazonPayFormUtil.formToJson(this.el.closest('form'));
+    _formatFormData(form) {
+        const formData = AmazonPayFormUtil.formToJson(form);
 
-        const formattedLineItems = {};
+        const payload = {};
         Object.keys(formData).forEach((key) => {
-            if (!key.startsWith('lineItems[')) {
-                return;
-            }
             const path = key.match(/[^[\]]+/g);
             if (!path) {
                 return;
             }
-            let target = formattedLineItems;
-            for (let i = 1; i < path.length - 1; i++) {
+            let target = payload;
+            for (let i = 0; i < path.length - 1; i++) {
                 const segment = path[i];
                 if (
                     typeof target[segment] !== 'object' ||
@@ -83,8 +89,6 @@ export default class AmazonPayButtonProductDetailPlugin extends Plugin {
             }
             target[path[path.length - 1]] = formData[key];
         });
-        return {
-            lineItems: formattedLineItems,
-        };
+        return payload;
     }
 }

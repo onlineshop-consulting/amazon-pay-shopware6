@@ -48,6 +48,7 @@ class AmazonPurePaymentMethodController extends StorefrontController
     #[Route(path: 'checkout/amazon-pay-init-checkout/{orderTransactionId}', name: 'frontend.checkout.amazon_pay_init_checkout', methods: ['GET'])]
     public function initCheckout(string $orderTransactionId, Request $request, SalesChannelContext $salesChannelContext): Response
     {
+        $this->logger->debug('requested checkout/amazon-pay-init-checkout/' . $orderTransactionId, ['server' => $request->server->all(), 'request' => $request->request->all()]);
         if (!Uuid::isValid($orderTransactionId)) {
             throw PaymentException::invalidTransaction($orderTransactionId);
         }
@@ -141,7 +142,7 @@ class AmazonPurePaymentMethodController extends StorefrontController
 
     private function failPayment(OrderTransactionEntity $orderTransaction, Context $context): RedirectResponse
     {
-        $this->logger->error('A checkout for a pure payment method could not be initialized.', [$orderTransaction]);
+        $this->logger->error('A checkout for a pure payment method could not be initialized.', ['orderTransaction' => $orderTransaction]);
 
         $orderId = $orderTransaction->getOrderId();
         $paymentProcessException = PaymentException::asyncProcessInterrupted($orderTransaction->getId(), 'A checkout for a pure payment method could not be initialized');

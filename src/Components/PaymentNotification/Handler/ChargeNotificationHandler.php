@@ -47,6 +47,13 @@ readonly class ChargeNotificationHandler extends AbstractPaymentNotificationHand
         if ($chargeEntity === null) {
             throw new PaymentNotificationProcessException(\sprintf('Could not find charge by charge-id [%s]', $notificationMessage->getObjectId()));
         }
+
+        // this is to avoid race conditions and duplicate paid status
+        $createdAt = $chargeEntity->getCreatedAt();
+        if ($createdAt !== null && $createdAt->getTimestamp() > \time() - 10) {
+            \sleep(2);
+        }
+
         $this->transactionService->updateTransactionFromApi($chargeEntity, $context);
 
         $this->updateNotificationRecord(

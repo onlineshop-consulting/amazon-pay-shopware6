@@ -2,6 +2,7 @@
 
 namespace Swag\AmazonPay\Installer;
 
+use Shopware\Core\Content\Rule\RuleEntity;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
@@ -47,7 +48,7 @@ readonly class RuleInstaller
 
     public function update(UpdateContext $context): void
     {
-        $this->upsertAvailabilityRule($context->getContext());
+        $this->updateAvailabilityRule($context->getContext());
     }
 
     public function uninstall(UninstallContext $context): void
@@ -55,7 +56,7 @@ readonly class RuleInstaller
         $this->removeAvailabilityRule($context->getContext());
     }
 
-    private function upsertAvailabilityRule(Context $context): void
+    private function upsertAvailabilityRule(Context $context, bool $assignPaymentMethod = true): void
     {
         $data = [
             'id' => self::RULE_ID,
@@ -72,11 +73,51 @@ readonly class RuleInstaller
                     ],
                 ],
             ],
-            'paymentMethods' => [
-                ['id' => PaymentMethodInstaller::AMAZON_PAYMENT_ID], ],
         ];
 
+        if ($assignPaymentMethod) {
+            $data['paymentMethods'] = [
+                ['id' => PaymentMethodInstaller::AMAZON_PAYMENT_ID],
+            ];
+        }
+
         $this->ruleRepository->upsert([$data], $context);
+    }
+
+    private function updateAvailabilityRule(Context $context): void
+    {
+        $criteria = new Criteria([self::RULE_ID]);
+        $criteria->addAssociation('conditions');
+
+        /** @var RuleEntity|null $rule */
+        $rule = $this->ruleRepository->search($criteria, $context)->first();
+
+        if ($rule === null) {
+            $this->upsertAvailabilityRule($context, false);
+
+            return;
+        }
+
+        $condition = $rule->getConditions()?->get(self::CONDITION_ID);
+
+        if ($condition === null || $condition->getType() !== (new CurrencyRule())->getName()) {
+            return;
+        }
+
+        $value = $condition->getValue() ?? [];
+        $value['currencyIds'] = \array_values($this->getCurrencies($context));
+
+        $this->ruleRepository->update([
+            [
+                'id' => self::RULE_ID,
+                'conditions' => [
+                    [
+                        'id' => self::CONDITION_ID,
+                        'value' => $value,
+                    ],
+                ],
+            ],
+        ], $context);
     }
 
     private function removeAvailabilityRule(Context $context): void

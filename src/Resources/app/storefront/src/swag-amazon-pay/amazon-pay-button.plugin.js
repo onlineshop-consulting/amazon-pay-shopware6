@@ -4,7 +4,7 @@ import ElementLoadingIndicatorUtil from 'src/utility/loading-indicator/element-l
 export default class AmazonPayButtonPlugin extends Plugin {
     static options = {
         libraryUrl: 'https://static-eu.payments-amazon.com/checkout.js',
-        amazonPayPluginVersion: '11.0.1',
+        amazonPayPluginVersion: '11.0.4',
         errorElementId: 'swag-amazon-pay-button-error',
         loadingElementId: 'swag-amazon-pay-loading-indicator',
         createCheckoutSessionConfig: {

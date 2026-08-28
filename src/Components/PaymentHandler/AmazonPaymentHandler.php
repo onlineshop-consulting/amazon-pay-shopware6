@@ -9,6 +9,7 @@ use AmazonPayApiSdkExtension\Struct\PaymentDetails;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\Order\Aggregate\OrderTransaction\OrderTransactionEntity;
 use Shopware\Core\Checkout\Order\Aggregate\OrderTransaction\OrderTransactionStateHandler;
+use Shopware\Core\Checkout\Order\Aggregate\OrderTransaction\OrderTransactionStates;
 use Shopware\Core\Checkout\Payment\Cart\PaymentHandler\AbstractPaymentHandler;
 use Shopware\Core\Checkout\Payment\Cart\PaymentHandler\PaymentHandlerType;
 use Shopware\Core\Checkout\Payment\Cart\PaymentTransactionStruct;
@@ -148,34 +149,13 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
         Context $context
     ): void {
         $orderTransactionId = $transaction->getOrderTransactionId();
-        if ($request->query->has(CreateCheckoutSessionHydrator::CUSTOMER_CANCELLED_PARAMETER) && $request->query->getBoolean(CreateCheckoutSessionHydrator::CUSTOMER_CANCELLED_PARAMETER)) {
-            throw PaymentException::customerCanceled($orderTransactionId, '');
-        }
         $orderTransaction = $this->transactionService->getOrderTransaction($orderTransactionId, $context);
-        // Initially fetch the checkoutSessionId from the custom fields
-        $transactionCustomFields = $orderTransaction->getCustomFields();
-        if (isset($transactionCustomFields[CustomFieldsInstaller::CUSTOM_FIELD_NAME_CHECKOUT_ID])) {
-            $amazonPayCheckoutSessionId = $transactionCustomFields[CustomFieldsInstaller::CUSTOM_FIELD_NAME_CHECKOUT_ID];
-        }
-
-        // If the finalize request contains a checkoutSessionId use this one instead. (Used for after order pure payment flow)
-        if ($request->query->has(AmazonPurePaymentMethodController::AMAZON_CHECKOUT_SESSION_ID_PARAMETER_KEY)) {
-            $amazonPayCheckoutSessionId = $request->query->get(AmazonPurePaymentMethodController::AMAZON_CHECKOUT_SESSION_ID_PARAMETER_KEY);
-        }
-
-        // Store API
-        if ($request->request->has(AmazonPayRoute::REQUEST_PARAMETER_AMAZON_CHECKOUT_SESSION_ID)) {
-            $amazonPayCheckoutSessionId = $request->request->get(AmazonPayRoute::REQUEST_PARAMETER_AMAZON_CHECKOUT_SESSION_ID);
-        }
-
-        // Finally check that a checkoutSessionId was obtained in any way
-        if (empty($amazonPayCheckoutSessionId)) {
-            $this->logPaymentProcessingError('Could not finalize payment: No checkout session id found.', new \Exception());
-            throw PaymentException::asyncFinalizeInterrupted($orderTransactionId, 'Could not determine the Amazon Pay Checkout Session.');
-        }
-
+        $amazonPayCheckoutSessionId = $this->getCheckoutSessionId($orderTransaction, $request);
         $salesChannelId = $orderTransaction->getOrder()->getSalesChannelId();
         $order = $this->transactionService->getOrderFromOrderTransaction($orderTransaction, $context, true);
+
+        $this->checkForCancel($orderTransaction, $request, $context);
+
         try {
             $this->logger->debug('AmazonPaymentHandler::finalize() called with checkoutSessionId: ' . $amazonPayCheckoutSessionId);
             $client = $this->clientProvider->getClient($salesChannelId);
@@ -196,7 +176,9 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
             );
 
             try {
-                $this->orderTransactionStateHandler->reopen($orderTransactionId, $context);
+                if ($orderTransaction->getStateMachineState()->getTechnicalName() === OrderTransactionStates::STATE_UNCONFIRMED) {
+                    $this->orderTransactionStateHandler->reopen($orderTransactionId, $context);
+                }
             } catch (\Exception $e) {
                 $this->logger->warning('AmazonPaymentHandler::finalize() reopen failed: ' . $e->getMessage());
             }
@@ -206,6 +188,8 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
             /** @var string|null $chargeId */
             $chargeId = $checkoutSession->getChargeId() ?? null;
             $chargePermissionId = $checkoutSession->getChargePermissionId() ?? null;
+            $chargePermission = $client->getChargePermission($chargePermissionId);
+            $this->transactionService->persistAmazonPayTransaction($chargePermission, $context, $orderTransaction);
 
             $this->setTransactionCustomFields(
                 $orderTransaction,
@@ -218,8 +202,7 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
             if (!$chargeId) {
                 return;
             }
-            $chargePermission = $client->getChargePermission($chargePermissionId);
-            $this->transactionService->persistAmazonPayTransaction($chargePermission, $context, $orderTransaction);
+
             $chargePermissionEntity = $this->transactionService->getAmazonPayTransactionEntity(
                 $chargePermissionId,
                 AmazonPayTransactionEntity::TRANSACTION_TYPE_CHARGE_PERMISSION,
@@ -284,6 +267,48 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
                 ]
             )
         );
+    }
+
+    protected function getCheckoutSessionId(OrderTransactionEntity $orderTransaction, Request $request): string
+    {
+        // Initially fetch the checkoutSessionId from the custom fields
+        $transactionCustomFields = $orderTransaction->getCustomFields();
+        if (isset($transactionCustomFields[CustomFieldsInstaller::CUSTOM_FIELD_NAME_CHECKOUT_ID])) {
+            $amazonPayCheckoutSessionId = $transactionCustomFields[CustomFieldsInstaller::CUSTOM_FIELD_NAME_CHECKOUT_ID];
+        }
+
+        // If the finalize request contains a checkoutSessionId use this one instead. (Used for after order pure payment flow)
+        if ($request->query->has(AmazonPurePaymentMethodController::AMAZON_CHECKOUT_SESSION_ID_PARAMETER_KEY)) {
+            $amazonPayCheckoutSessionId = $request->query->get(AmazonPurePaymentMethodController::AMAZON_CHECKOUT_SESSION_ID_PARAMETER_KEY);
+        }
+
+        // Store API
+        if ($request->request->has(AmazonPayRoute::REQUEST_PARAMETER_AMAZON_CHECKOUT_SESSION_ID)) {
+            $amazonPayCheckoutSessionId = $request->request->get(AmazonPayRoute::REQUEST_PARAMETER_AMAZON_CHECKOUT_SESSION_ID);
+        }
+
+        // Finally check that a checkoutSessionId was obtained in any way
+        if (empty($amazonPayCheckoutSessionId)) {
+            $this->logPaymentProcessingError('Could not finalize payment: No checkout session id found.', new \Exception());
+            throw PaymentException::asyncFinalizeInterrupted($orderTransaction->getId(), 'Could not determine the Amazon Pay Checkout Session.');
+        }
+
+        return $amazonPayCheckoutSessionId;
+    }
+
+    protected function checkForCancel(OrderTransactionEntity $orderTransaction, Request $request, Context $context): void
+    {
+        $chargePermission = $this->transactionService->getChargePermissionEntityOfOrder($orderTransaction->getOrder(), $context);
+        if ($request->query->getBoolean(CreateCheckoutSessionHydrator::CUSTOMER_CANCELLED_PARAMETER)) {
+            if (empty($chargePermission)) {
+                throw PaymentException::customerCanceled($orderTransaction->getId(), '');
+            }
+            // it is safe to continue, because all following actions are duplicate proof
+            $this->logger->warning('Received customerCancelled for an already paid transaction, ignoring.', [
+                'orderTransactionId' => $orderTransaction->getId(),
+                'chargePermission' => $chargePermission,
+            ]);
+        }
     }
 
     /**
@@ -365,18 +390,21 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
 
         $checkoutSession = $this->clientProvider->getClient($order->getSalesChannelId())->getCheckoutSession($amazonPayCheckoutSessionId);
         $address = $checkoutSession->getShippingAddress();
-        if ($address->getCountryCode() !== $orderShippingAddress->getCountry()->getIso()) {
-            throw new \Exception('Checkout shipping address country code does not match');
-        }
-        if ($address->getPostalCode() !== $orderShippingAddress->getZipcode()) {
-            throw new \Exception('Checkout shipping address postal code does not match');
-        }
-        if ($address->getCity() !== $orderShippingAddress->getCity()) {
-            throw new \Exception('Checkout shipping address city does not match');
-        }
-        $addressLinesCombined = $address->getAddressLine1() . $address->getAddressLine2() . $address->getAddressLine3();
-        if (stripos($addressLinesCombined, $orderShippingAddress->getStreet()) === false) {
-            throw new \Exception('Checkout shipping address street does not match');
+        if ($address) {
+            // only applies if not PayOnly
+            if ($address->getCountryCode() !== $orderShippingAddress->getCountry()->getIso()) {
+                throw new \Exception('Checkout shipping address country code does not match');
+            }
+            if ($address->getPostalCode() !== $orderShippingAddress->getZipcode()) {
+                throw new \Exception('Checkout shipping address postal code does not match');
+            }
+            if ($address->getCity() !== $orderShippingAddress->getCity()) {
+                throw new \Exception('Checkout shipping address city does not match');
+            }
+            $addressLinesCombined = $address->getAddressLine1() . $address->getAddressLine2() . $address->getAddressLine3();
+            if (stripos($addressLinesCombined, $orderShippingAddress->getStreet()) === false) {
+                throw new \Exception('Checkout shipping address street does not match');
+            }
         }
     }
 }
