@@ -19,6 +19,7 @@
             <argument type="service" id="Swag\AmazonPay\Storefront\Page\Extension\ExtensionService"/>
             <argument type="service" id="Swag\AmazonPay\Components\Cart\CartService"/>
             <argument type="service" id="cache.object"/>
+            <argument>%env(bool:default:defaults_bool_false:AMAZON_PAY_BUTTON_CONSIDER_RULES)%</argument>
         </service>
 
         <!-- Amazon Pay button placement subscriber -->

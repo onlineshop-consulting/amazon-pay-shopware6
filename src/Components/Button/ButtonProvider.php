@@ -49,6 +49,7 @@ class ButtonProvider implements ButtonProviderInterface
         private readonly ExtensionService $extensionService,
         private readonly CartService $cartService,
         private readonly CacheInterface $cache,
+        private readonly bool $considerPaymentMethodRules = false,
     ) {
     }
 
@@ -202,6 +203,12 @@ class ButtonProvider implements ButtonProviderInterface
 
         // Payment method inactive or unassigned to sales channel
         if ($this->paymentMethodHelper->isAmazonPayActive($event->getSalesChannelContext()) === false) {
+            return false;
+        }
+
+        if ($this->considerPaymentMethodRules
+            && $this->paymentMethodHelper->isAmazonPayAvailabilityRuleMatched($event->getSalesChannelContext()) === false
+        ) {
             return false;
         }
 

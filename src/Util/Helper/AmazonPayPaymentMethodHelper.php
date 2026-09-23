@@ -2,6 +2,7 @@
 
 namespace Swag\AmazonPay\Util\Helper;
 
+use Shopware\Core\Checkout\Payment\PaymentMethodEntity;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -15,8 +16,10 @@ use Swag\AmazonPay\Installer\PaymentMethodInstaller;
 
 readonly class AmazonPayPaymentMethodHelper implements AmazonPayPaymentMethodHelperInterface
 {
-    public function __construct(private EntityRepository $salesChannelRepository)
-    {
+    public function __construct(
+        private EntityRepository $salesChannelRepository,
+        private EntityRepository $paymentMethodRepository,
+    ) {
     }
 
     public function isAmazonPayActive(SalesChannelContext $context): bool
@@ -35,6 +38,26 @@ readonly class AmazonPayPaymentMethodHelper implements AmazonPayPaymentMethodHel
         );
 
         return $this->salesChannelRepository->searchIds($criteria, $context->getContext())->firstId() !== null;
+    }
+
+    public function isAmazonPayAvailabilityRuleMatched(SalesChannelContext $context): bool
+    {
+        $criteria = new Criteria([PaymentMethodInstaller::AMAZON_PAYMENT_ID]);
+        $criteria->setLimit(1);
+
+        /** @var PaymentMethodEntity|null $paymentMethod */
+        $paymentMethod = $this->paymentMethodRepository->search($criteria, $context->getContext())->first();
+
+        if ($paymentMethod === null) {
+            return false;
+        }
+
+        $availabilityRuleId = $paymentMethod->getAvailabilityRuleId();
+        if ($availabilityRuleId === null) {
+            return true;
+        }
+
+        return \in_array($availabilityRuleId, $context->getRuleIds(), true);
     }
 
     public function setSalesChannelDefault(?string $salesChannelId, Context $context): void

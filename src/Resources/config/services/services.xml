@@ -105,6 +105,7 @@
         <!-- Util/Helper -->
         <service id="Swag\AmazonPay\Util\Helper\AmazonPayPaymentMethodHelper">
             <argument type="service" id="sales_channel.repository"/>
+            <argument type="service" id="payment_method.repository"/>
         </service>
 
         <service id="Swag\AmazonPay\Util\Helper\TransactionRepositoryHelper">

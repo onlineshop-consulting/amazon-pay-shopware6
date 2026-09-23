@@ -16,4 +16,6 @@ interface AmazonPayPaymentMethodHelperInterface
     public const DEFAULT_DECIMAL_PRECISION = 2;
 
     public function isAmazonPayActive(SalesChannelContext $context): bool;
+
+    public function isAmazonPayAvailabilityRuleMatched(SalesChannelContext $context): bool;
 }
