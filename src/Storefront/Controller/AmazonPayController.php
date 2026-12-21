@@ -16,6 +16,7 @@ use Swag\AmazonPay\Components\Account\Struct\AmazonLoginDataStruct;
 use Swag\AmazonPay\Components\Cart\CartServiceInterface;
 use Swag\AmazonPay\Components\Client\ClientProviderInterface;
 use Swag\AmazonPay\Installer\PaymentMethodInstaller;
+use Swag\AmazonPay\SwagAmazonPay;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -65,6 +66,11 @@ class AmazonPayController extends StorefrontController
         } else {
             $this->startCustomerOrGuestSession($checkoutSession, $salesChannelContext);
         }
+
+        $request->getSession()->set(SwagAmazonPay::CHECKOUT_SESSION_PAYMENT_PREFERENCES_KEY, [
+            'checkoutSessionId' => $checkoutSessionId,
+            'paymentPreferences' => $checkoutSession->getPaymentPreferences(),
+        ]);
 
         // there is no real value in this + it failed to detect an actually filled cart several times
         //        if ($this->cartService->isCartIsEmpty($salesChannelContext) === true) {

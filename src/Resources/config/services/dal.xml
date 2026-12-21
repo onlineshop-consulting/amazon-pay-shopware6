@@ -21,5 +21,13 @@
             <tag name="shopware.entity.definition" entity="swag_amazon_pay_transaction"/>
         </service>
 
+        <service id="Swag\AmazonPay\DataAbstractionLayer\Entity\AmazonPayCustomer\AmazonPayCustomerDefinition">
+            <tag name="shopware.entity.definition" entity="swag_amazon_pay_customer"/>
+        </service>
+
+        <service id="Swag\AmazonPay\DataAbstractionLayer\Entity\Extension\CustomerExtension">
+            <tag name="shopware.entity.extension"/>
+        </service>
+
     </services>
 </container>

@@ -11,23 +11,23 @@ class ComposerStaticInit21593807cd987b448d4240ea316a73d5
     );
 
     public static $prefixLengthsPsr4 = array (
-        'p' => 
+        'p' =>
         array (
             'phpseclib3\\' => 11,
         ),
-        'T' => 
+        'T' =>
         array (
             'TheIconic\\NameParser\\' => 21,
         ),
-        'S' => 
+        'S' =>
         array (
             'Swag\\AmazonPay\\' => 15,
         ),
-        'P' => 
+        'P' =>
         array (
             'ParagonIE\\ConstantTime\\' => 23,
         ),
-        'A' => 
+        'A' =>
         array (
             'Amazon\\Pay\\API\\' => 15,
             'AmazonPayApiSdkExtension\\' => 25,
@@ -35,28 +35,28 @@ class ComposerStaticInit21593807cd987b448d4240ea316a73d5
     );
 
     public static $prefixDirsPsr4 = array (
-        'phpseclib3\\' => 
+        'phpseclib3\\' =>
         array (
             0 => __DIR__ . '/..' . '/phpseclib/phpseclib/phpseclib',
         ),
-        'TheIconic\\NameParser\\' => 
+        'TheIconic\\NameParser\\' =>
         array (
             0 => __DIR__ . '/..' . '/theiconic/name-parser/src',
             1 => __DIR__ . '/..' . '/theiconic/name-parser/tests',
         ),
-        'Swag\\AmazonPay\\' => 
+        'Swag\\AmazonPay\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
-        'ParagonIE\\ConstantTime\\' => 
+        'ParagonIE\\ConstantTime\\' =>
         array (
             0 => __DIR__ . '/..' . '/paragonie/constant_time_encoding/src',
         ),
-        'Amazon\\Pay\\API\\' => 
+        'Amazon\\Pay\\API\\' =>
         array (
             0 => __DIR__ . '/..' . '/amzn/amazon-pay-api-sdk-php/Amazon/Pay/API',
         ),
-        'AmazonPayApiSdkExtension\\' => 
+        'AmazonPayApiSdkExtension\\' =>
         array (
             0 => __DIR__ . '/..' . '/mkreusch/amazon-pay-api-sdk-php-extension',
         ),

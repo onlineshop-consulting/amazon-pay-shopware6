@@ -38,6 +38,8 @@ class SwagAmazonPay extends Plugin
 {
     public const CHECKOUT_SESSION_KEY = 'swag-amazon-pay.checkout-session-id';
 
+    public const CHECKOUT_SESSION_PAYMENT_PREFERENCES_KEY = 'swag-amazon-pay.checkout-session-payment-preferences';
+
     public function install(InstallContext $installContext): void
     {
         $this->writeDefaultInheritance();

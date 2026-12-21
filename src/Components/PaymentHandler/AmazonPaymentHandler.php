@@ -126,9 +126,8 @@ class AmazonPaymentHandler extends AbstractPaymentHandler
 
             if ($request->getSession()) {
                 // Remove the "on hold" checkout session id from the session.
-                if ($request->getSession()->has(SwagAmazonPay::CHECKOUT_SESSION_KEY)) {
-                    $request->getSession()->remove(SwagAmazonPay::CHECKOUT_SESSION_KEY);
-                }
+                $request->getSession()->remove(SwagAmazonPay::CHECKOUT_SESSION_KEY);
+                $request->getSession()->remove(SwagAmazonPay::CHECKOUT_SESSION_PAYMENT_PREFERENCES_KEY);
             }
             $this->logger->debug('AmazonPaymentHandler::pay() redirecting to: ' . $checkoutSession->getWebCheckoutDetails()->getAmazonPayRedirectUrl());
 

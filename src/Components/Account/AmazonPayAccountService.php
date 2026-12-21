@@ -10,6 +10,7 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\Filter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\MultiFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\NotFilter;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -22,12 +23,14 @@ use Swag\AmazonPay\Components\Account\Hydrator\RegistrationDataHydratorInterface
 use Swag\AmazonPay\Components\Account\Struct\AmazonLoginDataStruct;
 use Swag\AmazonPay\Components\Config\ConfigServiceInterface;
 use Swag\AmazonPay\Core\Checkout\Customer\SalesChannel\AccountRegistrationService;
-use Swag\AmazonPay\Installer\CustomFieldsInstaller;
+use Swag\AmazonPay\DataAbstractionLayer\Entity\Extension\CustomerExtension;
 use Swag\AmazonPay\Installer\PaymentMethodInstaller;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfaceV2
 {
+    private const ACCOUNT_ID_FIELD = CustomerExtension::ASSOCIATION_NAME . '.amazonAccountId';
+
     public function __construct(
         private EntityRepository $customerRepository,
         private ConfigServiceInterface $configService,
@@ -81,9 +84,10 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
         $customerDataBag = $this->registrationDataHydrator->hydrateCustomerDataBag($checkoutSession, $salesChannelContext);
         $this->setRandomDefaultPassword($customerDataBag);
         $customerId = $this->registrationService->register($customerDataBag, $isGuest, $salesChannelContext)->getId();
-        $amazonAccountId = $checkoutSession['buyer']['buyerId'];
 
-        $this->setAmazonPayAccountId($customerId, $amazonAccountId, $salesChannelContext->getContext());
+        if (!$isGuest) {
+            $this->setAmazonPayAccountId($customerId, $checkoutSession['buyer']['buyerId'], $salesChannelContext->getContext());
+        }
         $this->setDefaultPaymentMethodId($customerId, $salesChannelContext->getContext());
 
         return $customerId;
@@ -107,22 +111,18 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
 
     public function getActiveCustomerId(AmazonLoginDataStruct $amazonLoginDataStruct, SalesChannelContext $salesChannelContext): ?string
     {
-        $amazonAccountId = $amazonLoginDataStruct->getAmazonAccountId();
-        $amazonAccountEmail = $amazonLoginDataStruct->getAmazonAccountEmail();
+        $customerId = null;
+        if ($amazonLoginDataStruct->getAmazonAccountEmail()) {
+            $customerId = $this->searchActiveCustomerId(
+                new EqualsFilter('email', $amazonLoginDataStruct->getAmazonAccountEmail()),
+                $salesChannelContext
+            );
+        }
 
-        $criteria = new Criteria();
-        $criteria->addFilter(
-            new MultiFilter(MultiFilter::CONNECTION_OR, [
-                new EqualsFilter(\sprintf('customFields.%s', CustomFieldsInstaller::CUSTOM_FIELD_NAME_ACCOUNT_ID), $amazonAccountId),
-                new EqualsFilter('email', $amazonAccountEmail),
-            ]),
-            new EqualsFilter('guest', false),
-            new EqualsFilter('active', true)
+        return $customerId ?? $this->searchActiveCustomerId(
+            new EqualsFilter(self::ACCOUNT_ID_FIELD, $amazonLoginDataStruct->getAmazonAccountId()),
+            $salesChannelContext
         );
-
-        $this->addCustomerBoundToSalesChannelFilter($salesChannelContext, $criteria);
-
-        return $this->customerRepository->searchIds($criteria, $salesChannelContext->getContext())->firstId();
     }
 
     public function getAmazonCustomerIdByEmail(string $email, SalesChannelContext $salesChannelContext): ?string
@@ -131,7 +131,7 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
         $criteria->addFilter(
             new MultiFilter(MultiFilter::CONNECTION_AND, [
                 new NotFilter(MultiFilter::CONNECTION_AND, [
-                    new EqualsFilter(\sprintf('customFields.%s', CustomFieldsInstaller::CUSTOM_FIELD_NAME_ACCOUNT_ID), null),
+                    new EqualsFilter(self::ACCOUNT_ID_FIELD, null),
                 ]),
                 new EqualsFilter('email', $email),
             ]),
@@ -148,8 +148,9 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
         $this->customerRepository->upsert([
             [
                 'id' => $customerId,
-                'customFields' => [
-                    CustomFieldsInstaller::CUSTOM_FIELD_NAME_ACCOUNT_ID => $amazonAccountId,
+                CustomerExtension::ASSOCIATION_NAME => [
+                    'id' => $customerId,
+                    'amazonAccountId' => $amazonAccountId,
                 ],
             ],
         ], $context);
@@ -167,7 +168,7 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
         $criteria = new Criteria();
         $criteria->setLimit(1);
         $criteria->addFilter(
-            new EqualsFilter(\sprintf('customFields.%s', CustomFieldsInstaller::CUSTOM_FIELD_NAME_ACCOUNT_ID), $amazonAccountId),
+            new EqualsFilter(self::ACCOUNT_ID_FIELD, $amazonAccountId),
             new EqualsFilter('guest', false)
         );
 
@@ -197,7 +198,7 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
         $criteria = new Criteria();
 
         $criteria->addFilter(
-            new EqualsFilter(\sprintf('customFields.%s', CustomFieldsInstaller::CUSTOM_FIELD_NAME_ACCOUNT_ID), $amazonPayAccountId),
+            new EqualsFilter(self::ACCOUNT_ID_FIELD, $amazonPayAccountId),
             new EqualsFilter('guest', false)
         );
 
@@ -286,6 +287,21 @@ readonly class AmazonPayAccountService implements AmazonPayAccountServiceInterfa
                 'defaultShippingAddress' => $address,
             ],
         ], $context);
+    }
+
+    private function searchActiveCustomerId(Filter $filter, SalesChannelContext $salesChannelContext): ?string
+    {
+        $criteria = new Criteria();
+        $criteria->setLimit(1);
+        $criteria->addFilter(
+            $filter,
+            new EqualsFilter('guest', false),
+            new EqualsFilter('active', true)
+        );
+
+        $this->addCustomerBoundToSalesChannelFilter($salesChannelContext, $criteria);
+
+        return $this->customerRepository->searchIds($criteria, $salesChannelContext->getContext())->firstId();
     }
 
     private function addCustomerBoundToSalesChannelFilter(SalesChannelContext $salesChannelContext, Criteria $criteria): void

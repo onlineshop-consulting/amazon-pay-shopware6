@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Swag\AmazonPay\Storefront\EventListeners;
 
-use AmazonPayApiSdkExtension\Struct\CheckoutSession;
 use Shopware\Storefront\Page\Checkout\Confirm\CheckoutConfirmPageLoadedEvent;
 use Swag\AmazonPay\Components\Client\ClientProvider;
 use Swag\AmazonPay\Installer\PaymentMethodInstaller;
@@ -39,6 +38,7 @@ class AmazonPayConfirmEventListener implements EventSubscriberInterface
             // Remove the "on hold" checkout session id from the session just to clear things up.
             // Will be automatically set again if Amazon Pay is active
             $session->remove(SwagAmazonPay::CHECKOUT_SESSION_KEY);
+            $session->remove(SwagAmazonPay::CHECKOUT_SESSION_PAYMENT_PREFERENCES_KEY);
 
             return;
         }
@@ -54,10 +54,9 @@ class AmazonPayConfirmEventListener implements EventSubscriberInterface
 
         // Keep the checkoutSessionId on hold for the case that the customer e.g. changes the shipping method on the confirm page or returns to confirm page later.
         if ($isOneClickCheckout) {
-            $checkoutSession = $this->clientProvider->getClient($event->getSalesChannelContext()->getSalesChannelId())->getCheckoutSession($checkoutSessionId);
-            // TODO handle wrong status
             $session->set(SwagAmazonPay::CHECKOUT_SESSION_KEY, $checkoutSessionId);
-            $this->addConfirmPageExtension($event, $checkoutSession);
+            // TODO handle wrong status
+            $this->addConfirmPageExtension($event, $checkoutSessionId, $this->getPaymentPreferences($event, $checkoutSessionId));
             $this->removeOtherPaymentOptions($event);
 
             return;
@@ -65,15 +64,28 @@ class AmazonPayConfirmEventListener implements EventSubscriberInterface
 
         // Reset from One-Click checkout to the regular Amazon Pay checkout
         $session->remove(SwagAmazonPay::CHECKOUT_SESSION_KEY);
+        $session->remove(SwagAmazonPay::CHECKOUT_SESSION_PAYMENT_PREFERENCES_KEY);
+    }
+
+    private function getPaymentPreferences(CheckoutConfirmPageLoadedEvent $event, string $checkoutSessionId): array
+    {
+        $stored = $event->getRequest()->getSession()->get(SwagAmazonPay::CHECKOUT_SESSION_PAYMENT_PREFERENCES_KEY);
+        if (\is_array($stored) && ($stored['checkoutSessionId'] ?? null) === $checkoutSessionId) {
+            return $stored['paymentPreferences'] ?? [];
+        }
+        $checkoutSession = $this->clientProvider->getClient($event->getSalesChannelContext()->getSalesChannelId())->getCheckoutSession($checkoutSessionId);
+
+        return $checkoutSession->getPaymentPreferences() ?? [];
     }
 
     private function addConfirmPageExtension(
         CheckoutConfirmPageLoadedEvent $event,
-        CheckoutSession $checkoutSession
+        string $checkoutSessionId,
+        array $paymentPreferences
     ): void {
         $confirmExtension = new AmazonPayConfirmExtension();
-        $confirmExtension->setCheckoutSessionId($checkoutSession->getCheckoutSessionId());
-        foreach ($checkoutSession->getPaymentPreferences() as $paymentPreference) {
+        $confirmExtension->setCheckoutSessionId($checkoutSessionId);
+        foreach ($paymentPreferences as $paymentPreference) {
             if (\is_array($paymentPreference) && isset($paymentPreference['paymentDescriptor'])) {
                 $confirmExtension->setPaymentDescriptor($paymentPreference['paymentDescriptor']);
                 $amazonPayPaymentMethod = $event->getPage()->getPaymentMethods()->get(PaymentMethodInstaller::AMAZON_PAYMENT_ID);

@@ -2,16 +2,11 @@
 
 declare(strict_types=1);
 
-/*
- * (c) shopware AG <info@shopware.com>
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
- */
-
 namespace Swag\AmazonPay\Installer;
 
 use Doctrine\DBAL\Connection;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
+use Swag\AmazonPay\DataAbstractionLayer\Entity\AmazonPayCustomer\AmazonPayCustomerDefinition;
 use Swag\AmazonPay\DataAbstractionLayer\Entity\PaymentNotification\PaymentNotificationDefinition;
 
 class DatabaseInstaller
@@ -31,6 +26,7 @@ class DatabaseInstaller
 
         $tables = [
             PaymentNotificationDefinition::ENTITY_NAME,
+            AmazonPayCustomerDefinition::ENTITY_NAME,
         ];
 
         foreach ($tables as $table) {
